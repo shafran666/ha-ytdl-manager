@@ -43,3 +43,4 @@
 - 1.0.4-dev: safe folder creation, duplicate status, actual subtitle tracks, Pause/Delete from queue and Schedule time labels.
 - 1.0.4-dev: remove newly created external subtitle sidecars only after FFprobe confirms embedded subtitles; preserve historical sidecars and failed-download files.
 - 1.0.4-dev: persist observed worker stage transitions in job history and show them in Download Manager even when UI polling misses brief stages.
+- 1.0.4 release candidate: prevent premature Processing stage before Downloading; persist only observed stage transitions.

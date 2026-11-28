@@ -21,12 +21,18 @@ def ytdl104_record_stages(jobs, timestamp):
         state=str(job.get('state') or '')
         msg=str(job.get('message') or '').lower()
         stage=None
-        if 'merging' in msg or 'remux' in msg:
+        history=job.setdefault('stage_history',[])
+        started=any(e.get('stage')=='Downloading' for e in history)
+        if state=='downloading' and not started:
+            stage='Downloading'
+        elif started and ('merging' in msg or 'remux' in msg):
             stage='Merging'
-        elif 'embedding' in msg or 'postprocess' in msg or 'processing' in msg or 'chapters' in msg:
+        elif started and ('embedding' in msg or 'postprocess' in msg or 'chapters' in msg):
             stage='Processing'
-        elif state in ('downloading','processing'):
-            stage='Downloading' if state=='downloading' else 'Processing'
+        elif state=='downloading':
+            stage='Downloading'
+        elif state=='processing':
+            stage='Processing' if started else None
         elif state=='completed':
             stage='Completed'
         elif state in ('failed','cancelled','interrupted','already_exists'):
@@ -34,7 +40,6 @@ def ytdl104_record_stages(jobs, timestamp):
         elif state in ('queued','scheduled','retry_wait'):
             stage=state.replace('_',' ').title()
         if not stage:continue
-        history=job.setdefault('stage_history',[])
         if history and history[-1].get('stage')==stage:continue
         history.append({'stage':stage,'at':timestamp})
         if len(history)>40:del history[:-40]

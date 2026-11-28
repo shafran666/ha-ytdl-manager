@@ -14,7 +14,33 @@ LOCK=threading.RLock(); JOBS=[]; ACTIVE={}; METADATA={}; FORMAT_DETAILS={}; SEAR
 RUNNING={'downloading','processing','cancelling'}
 QUEUE_STATES={'queued','scheduled','retry_wait'}
 def now(): return datetime.now(timezone.utc).isoformat()
+# YTDL104_STAGE_HISTORY
+# Stage history records observed worker states/messages; never fabricates a merge.
+def ytdl104_record_stages(jobs, timestamp):
+    for job in jobs:
+        state=str(job.get('state') or '')
+        msg=str(job.get('message') or '').lower()
+        stage=None
+        if 'merging' in msg or 'remux' in msg:
+            stage='Merging'
+        elif 'embedding' in msg or 'postprocess' in msg or 'processing' in msg or 'chapters' in msg:
+            stage='Processing'
+        elif state in ('downloading','processing'):
+            stage='Downloading' if state=='downloading' else 'Processing'
+        elif state=='completed':
+            stage='Completed'
+        elif state in ('failed','cancelled','interrupted','already_exists'):
+            stage=state.replace('_',' ').title()
+        elif state in ('queued','scheduled','retry_wait'):
+            stage=state.replace('_',' ').title()
+        if not stage:continue
+        history=job.setdefault('stage_history',[])
+        if history and history[-1].get('stage')==stage:continue
+        history.append({'stage':stage,'at':timestamp})
+        if len(history)>40:del history[:-40]
+
 def save():
+    ytdl104_record_stages(JOBS,now())
     temp=DB.with_suffix('.tmp'); temp.write_text(json.dumps(JOBS[-MAX_JOBS:],ensure_ascii=False,indent=2)); temp.replace(DB)
 try:
     JOBS=json.loads(DB.read_text()) if DB.exists() else []

@@ -1,3 +1,6 @@
+## 1.0.4 Stable
+- Reliable YouTube-only MKV downloads, manually authored subtitles, retry/resume and persistent stage history.
+
 # Changelog
 
 ## [1.0.3-dev] - Unreleased

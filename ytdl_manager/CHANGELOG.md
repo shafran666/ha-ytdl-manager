@@ -1,3 +1,6 @@
+## 1.0.4 Stable
+- Reliable YouTube-only MKV downloads, manually authored subtitles, retry/resume and persistent stage history.
+
 # Changelog
 
 ## [1.0.3-dev] - Unreleased
@@ -25,3 +28,22 @@
 
 ## [1.0.0] - 2026-11-22
 - Initial public release.
+
+## 1.0.4-dev (unreleased)
+- Accept YouTube video URLs only; reject other providers.
+- Request MKV remux for single-stream and merged downloads.
+- YouTube challenge, Deno compatibility, retry, metadata and HAOS isolation still require acceptance tests.
+- Video Search remains deferred to 1.1.0.
+
+### 1.0.4 reliability validation
+- Retry only classified transient failures; preserve existing retry scheduling and partial downloads.
+- Verify final output with FFprobe: Matroska container and both audio/video streams before completion.
+- Added deterministic tests for retry classification and FFprobe validation contract.
+- Still requires actual container/HAOS E2E and manual acceptance before stable release.
+- Fix 1.0.4 Docker build by removing the Search-only search_engine.py COPY instruction.
+- Add guarded progress/ETA and destination disk-reserve helpers with adaptive boundary tests; runtime wiring and UI acceptance still pending.
+- 1.0.4-dev: safer folder creation, existing-file status, actual MKV subtitle track reporting and clearer queue controls.
+- 1.0.4-dev: safe folder creation, duplicate status, actual subtitle tracks, Pause/Delete from queue and Schedule time labels.
+- 1.0.4-dev: remove newly created external subtitle sidecars only after FFprobe confirms embedded subtitles; preserve historical sidecars and failed-download files.
+- 1.0.4-dev: persist observed worker stage transitions in job history and show them in Download Manager even when UI polling misses brief stages.
+- 1.0.4 release candidate: prevent premature Processing stage before Downloading; persist only observed stage transitions.

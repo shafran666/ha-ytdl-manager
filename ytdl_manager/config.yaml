@@ -1,6 +1,6 @@
-name: "YTDL Manager"
-version: "1.0.4"
-slug: "ytdl_manager"
+name: "YTDL Manager DEV 1.0.5"
+version: "1.0.5-dev"
+slug: "ytdl_manager_dev"
 description: "Concert video downloader with queue, chapters and scheduler"
 arch:
   - amd64
@@ -15,6 +15,6 @@ map:
   - type: media
     read_only: false
 options:
-  download_directory: "/media/ytdl-dev-104"
+  download_directory: "/media/dev-test-only"
 schema:
   download_directory: str

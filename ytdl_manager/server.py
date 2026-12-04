@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 import yt_dlp
 
-VERSION='1.0.5'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
+VERSION='1.0.6'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
 OPTIONS=json.loads((ROOT/'options.json').read_text()) if (ROOT/'options.json').exists() else {}
 DEFAULT=Path(OPTIONS.get('download_directory','/media/downloads'))
 DB=ROOT/'jobs.json'; PREF=ROOT/'preferences.json'; UI=Path('/app/index.html'); TZ=ZoneInfo(os.environ.get('TZ','UTC'))
@@ -99,6 +99,17 @@ def allowed_dir(path):
     # Existing symlinks are resolved by Path.resolve; never follow outside /media.
     return target
 def chapter_rows(text,duration):
+    # YTDL106_TITLE_FIRST_CHAPTERS
+    normalized=[]
+    title_last=re.compile(r'^\s*(.{2,120}?)\s*[:\-–—|]\s*((?:\d{1,2}:)?\d{1,2}:\d{2})\s*$')
+    for raw_line in (text or '').splitlines():
+        match=title_last.fullmatch(raw_line)
+        if match:
+            label,stamp=match.groups()
+            normalized.append(stamp+' '+label.strip())
+        else:
+            normalized.append(raw_line)
+    text='\n'.join(normalized)
     result=[]
     for line in (text or '').splitlines():
         m=re.search(r'(?<!\d)(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?!\d)\s*[-–—:.)|]*\s*(.{2,120})',line)

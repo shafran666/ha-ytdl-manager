@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 import yt_dlp
 
-VERSION='1.0.4'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
+VERSION='1.0.5'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
 OPTIONS=json.loads((ROOT/'options.json').read_text()) if (ROOT/'options.json').exists() else {}
 DEFAULT=Path(OPTIONS.get('download_directory','/media/downloads'))
 DB=ROOT/'jobs.json'; PREF=ROOT/'preferences.json'; UI=Path('/app/index.html'); TZ=ZoneInfo(os.environ.get('TZ','UTC'))
@@ -656,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
                 if url not in METADATA: raise ValueError('Analyze first')
                 cache=SEARCH.setdefault(url,{'seen':set(),'limit':0,'candidates':[],'limit_reached':False})
                 if cache['limit_reached']: self.reply(200,{'candidates':cache['candidates'],'limit_reached':True,'checked':cache['limit']}); return
-                limit=min(cache['limit']+100,10000)
+                limit=min(cache['limit']+1000,100000)
                 info=extract(url,True,limit)
                 for c in info.get('comments') or []:
                     cid=str(c.get('id') or '')
@@ -664,7 +664,7 @@ class Handler(BaseHTTPRequestHandler):
                     cache['seen'].add(cid)
                     chapters=chapter_rows(c.get('text'),METADATA[url]['duration'])
                     if chapters: cache['candidates'].append({'id':'comment-'+cid,'label':f'Comment {len(cache["candidates"])+1} ({len(chapters)})','source':'comments','chapters':chapters,'author':c.get('author') or 'unknown','date':c.get('timestamp')})
-                cache['limit']=limit; cache['limit_reached']=limit>=10000 or len(info.get('comments') or [])<limit
+                cache['limit']=limit; cache['limit_reached']=limit>=100000 or len(info.get('comments') or [])<limit
                 self.reply(200,{'candidates':cache['candidates'],'limit_reached':cache['limit_reached'],'checked':cache['limit']})
             elif path=='/folders':
                 folder=allowed_dir(data.get('path','/media'))

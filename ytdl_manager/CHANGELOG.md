@@ -1,3 +1,10 @@
+## 1.0.5 Stable
+- Comment search limit: 100,000.
+- Comment search increment: 1,000.
+
+## 1.0.5-dev
+- Increase comment search ceiling to 100,000, in increments of 1,000.
+
 ## 1.0.4 Stable
 - Reliable YouTube-only MKV downloads, manually authored subtitles, retry/resume and persistent stage history.
 

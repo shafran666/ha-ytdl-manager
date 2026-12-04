@@ -1,3 +1,6 @@
+## 1.0.6 Stable
+- Recognize chapter timestamps after track titles in YouTube comments.
+
 ## 1.0.5 Stable
 - Comment search limit: 100,000.
 - Comment search increment: 1,000.

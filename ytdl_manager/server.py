@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 import yt_dlp
 
-VERSION='1.0.8'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
+VERSION='1.0.9'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
 OPTIONS=json.loads((ROOT/'options.json').read_text()) if (ROOT/'options.json').exists() else {}
 DEFAULT=Path(OPTIONS.get('download_directory','/media/downloads'))
 DB=ROOT/'jobs.json'; PREF=ROOT/'preferences.json'; UI=Path('/app/index.html'); TZ=ZoneInfo(os.environ.get('TZ','UTC'))
@@ -98,7 +98,7 @@ def allowed_dir(path):
     if target==base or base not in target.parents: raise ValueError('Choose a folder under /media')
     # Existing symlinks are resolved by Path.resolve; never follow outside /media.
     return target
-def chapter_rows(text,duration):
+def _chapter_rows_base(text,duration):
     # YTDL106_TITLE_FIRST_CHAPTERS
     normalized=[]
     title_last=re.compile(r'^\s*(.{2,120}?)\s*[:\-–—|]\s*((?:\d{1,2}:)?\d{1,2}:\d{2})\s*$')
@@ -136,6 +136,36 @@ def chapter_rows(text,duration):
         title=title.strip(' -–—:.)|\t')
         if title and (not duration or sec<duration) and (not result or sec>result[-1]['start']): result.append({'start':sec,'title':close_brackets(title)})
     return result if len(result)>=3 else []
+# YTDL109_PARENTHESIZED_CHAPTERS
+def chapter_rows(text,duration):
+    # Preserve existing timestamp-first, title-first and multi-timestamp handling.
+    # Only normalize unambiguous, consecutive title + (timestamp) rows.
+    pattern=re.compile(r'^\s*(?:\d{1,3}\s*[.)]\s*)?(.{2,180}?)\s*\(((?:\d{1,2}:)?\d{1,2}:\d{2})\)\s*$')
+    original=(text or '').splitlines()
+    matches=[]
+    for line in original:
+        m=pattern.fullmatch(line)
+        if not m:continue
+        name,stamp=m.groups()
+        parts=[int(x) for x in stamp.split(':')]
+        if parts[-1]>=60 or parts[-2]>=60:continue
+        sec=parts[0]*60+parts[1] if len(parts)==2 else parts[0]*3600+parts[1]*60+parts[2]
+        if duration and sec>=duration:continue
+        matches.append((sec,name.strip()))
+    # Require a sequence, not isolated duration annotations in prose.
+    if len(matches)>=3 and all(b[0]>a[0] for a,b in zip(matches,matches[1:])):
+        # Normalize matched lines, preserving all other text for existing parser.
+        normalized=[]
+        for line in original:
+            m=pattern.fullmatch(line)
+            if m:
+                name,stamp=m.groups()
+                normalized.append(stamp+' '+name.strip())
+            else:normalized.append(line)
+        parsed=_chapter_rows_base('\n'.join(normalized),duration)
+        if parsed:return parsed
+    return _chapter_rows_base(text,duration)
+
 def extract(url,comments=False,limit=0):
     opts={'quiet':True,'no_warnings':True,'skip_download':True,'noplaylist':True}
     if comments:

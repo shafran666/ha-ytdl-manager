@@ -21,6 +21,8 @@ def parse(text):
  tree=ast.parse(S)
  fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='chapter_rows')
  ns={'re':re,'close_brackets':lambda s:s}
+ base=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_chapter_rows_base')
+ exec(compile(ast.Module(body=[base],type_ignores=[]),'<parser>','exec'),ns)
  exec(compile(ast.Module(body=[fn],type_ignores=[]),'<parser>','exec'),ns)
  return ns['chapter_rows'](text,4000)
 def test_all_16():

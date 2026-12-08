@@ -4,6 +4,8 @@ S=(Path(__file__).resolve().parents[1]/'ytdl_manager/server.py').read_text()
 def parse(text):
  fn=next(n for n in ast.parse(S).body if isinstance(n,ast.FunctionDef) and n.name=='chapter_rows')
  ns={'re':re,'close_brackets':lambda s:s}
+ base=next(n for n in ast.parse(S).body if isinstance(n,ast.FunctionDef) and n.name=='_chapter_rows_base')
+ exec(compile(ast.Module(body=[base],type_ignores=[]),'<parser>','exec'),ns)
  exec(compile(ast.Module(body=[fn],type_ignores=[]),'<parser>','exec'),ns)
  return ns['chapter_rows'](text,5000)
 def test_multiple_timestamps_in_one_line():

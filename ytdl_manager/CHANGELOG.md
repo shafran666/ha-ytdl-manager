@@ -1,3 +1,6 @@
+## 1.0.9 Stable
+- Recognize numbered chapter titles followed by timestamps in parentheses.
+
 ## 1.0.8 Stable
 - Normalize embedded chapter timestamps from video metadata and prefer richer validated chapter sources.
 

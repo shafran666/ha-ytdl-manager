@@ -1,3 +1,6 @@
+## 1.0.8 Stable
+- Normalize embedded chapter timestamps from video metadata and prefer richer validated chapter sources.
+
 ## 1.0.7 Stable
 - Parse multiple chapter timestamps on a single line.
 

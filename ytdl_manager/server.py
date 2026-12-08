@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, unquote
 import yt_dlp
 
-VERSION='1.0.7'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
+VERSION='1.0.8'; ROOT=Path('/data'); ROOT.mkdir(exist_ok=True)
 OPTIONS=json.loads((ROOT/'options.json').read_text()) if (ROOT/'options.json').exists() else {}
 DEFAULT=Path(OPTIONS.get('download_directory','/media/downloads'))
 DB=ROOT/'jobs.json'; PREF=ROOT/'preferences.json'; UI=Path('/app/index.html'); TZ=ZoneInfo(os.environ.get('TZ','UTC'))
@@ -150,6 +150,48 @@ def codec_name(c):
     if c.startswith('av01') or c=='av1': return 'AV1'
     if c=='vp8': return 'VP8'
     return c.upper()
+# YTDL108_VIDEO_CHAPTER_NORMALIZATION
+def normalize_video_chapters(chapters, duration=None):
+    stamp=re.compile(r'(?<![\d:])(?:(?:\d{1,2}):)?\d{1,2}:\d{2}(?!\d)')
+    result=[]
+    for index,item in enumerate(chapters):
+        start=int(item['start'])
+        title=str(item['title']).strip()
+        end=int(chapters[index+1]['start']) if index+1<len(chapters) else None
+        found=list(stamp.finditer(title))
+        # Only split at slash-delimited timestamps. A timestamp in ordinary prose
+        # or in parenthesized duration metadata must not create a new chapter.
+        splits=[]
+        for m in found:
+            prefix=title[:m.start()]
+            if not re.search(r'[/|]\s*$',prefix):continue
+            pieces=[int(x) for x in m.group().split(':')]
+            sec=pieces[0]*60+pieces[1] if len(pieces)==2 else pieces[0]*3600+pieces[1]*60+pieces[2]
+            if sec<=start or (end is not None and sec>=end) or (duration and sec>=duration):continue
+            if splits and sec<=splits[-1][0]:continue
+            splits.append((sec,m.start(),m.end()))
+        if not splits:
+            result.append({'start':start,'title':title})
+            continue
+        first=title[:splits[0][1]].strip(' /|')
+        if not first:
+            result.append({'start':start,'title':title})
+            continue
+        result.append({'start':start,'title':first})
+        for j,(sec,a,b) in enumerate(splits):
+            stop=splits[j+1][1] if j+1<len(splits) else len(title)
+            name=title[b:stop].strip(' /|:-')
+            if name:result.append({'start':sec,'title':name})
+    return result
+
+def chapter_source_quality(rows,duration=None):
+    if not rows:return -1
+    times=[r.get('start') for r in rows]
+    if any(not isinstance(t,(int,float)) or t<0 or (duration and t>=duration) for t in times):return -1
+    if any(b<=a for a,b in zip(times,times[1:])):return -1
+    if any(not str(r.get('title','')).strip() for r in rows):return -1
+    return len(rows)
+
 def analyze_info(info):
     fm=info.get('formats') or []; videos=set(); audios=set(); codecs=set(); combos={}
     for f in fm:
@@ -159,6 +201,7 @@ def analyze_info(info):
         if a!='none' and isinstance(abr,(float,int)) and abr>0: audios.add(round(abr))
     duration=info.get('duration')
     video=[{'start':int(c.get('start_time') or 0),'title':close_brackets(str(c.get('title') or 'Chapter'))} for c in info.get('chapters') or [] if c.get('start_time') is not None]
+    video=normalize_video_chapters(video,duration)
     description=chapter_rows(info.get('description'),duration)
     # yt-dlp may infer chapters from description. Mark matching sets as description, not video.
     same=bool(video and description and len(video)==len(description) and all(abs(a['start']-b['start'])<=2 for a,b in zip(video,description)))
@@ -168,6 +211,9 @@ def analyze_info(info):
     # YTDL104_SUBTITLE_OPTIONS_VERIFIED
     subs=sorted((info.get('subtitles') or {}).keys())
     ordered=[x for x in ('H.265','H.264','VP9','AV1','VP8') if x in codecs]+sorted(codecs-{'H.265','H.264','VP9','AV1','VP8'})
+    # Prefer a richer validated Description over Video; preserve both choices.
+    sources.sort(key=lambda src: (chapter_source_quality(src.get('chapters') or [],duration),
+                                  src.get('source')=='video'),reverse=True)
     return {'thumbnail':info.get('thumbnail') or '', 'title':info.get('title') or 'Untitled','duration':duration,'video':sorted(videos),'audio':sorted(audios),'codecs':ordered,'codec_heights':{k:sorted(v) for k,v in combos.items()},'subtitles':subs,'sources':sources,'id':info.get('id')}
 def check_chapters(items,duration):
     if not isinstance(items,list) or len(items)>300: raise ValueError('Invalid chapter list')

@@ -1,3 +1,6 @@
+## 1.0.7 Stable
+- Parse multiple chapter timestamps on a single line.
+
 ## 1.0.6 Stable
 - Recognize chapter timestamps after track titles in YouTube comments.
 

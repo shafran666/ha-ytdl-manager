@@ -110,6 +110,24 @@ def chapter_rows(text,duration):
         else:
             normalized.append(raw_line)
     text='\n'.join(normalized)
+    # YTDL_MULTI_TIMESTAMPS_PER_LINE
+    timestamp_token=re.compile(r'(?<!\d)(?:(?:\d{1,2}):)?\d{1,2}:\d{2}(?!\d)')
+    expanded=[]
+    for raw_line in (text or '').splitlines():
+        tokens=list(timestamp_token.finditer(raw_line))
+        if len(tokens)<2:
+            expanded.append(raw_line)
+            continue
+        # A line beginning with a timestamp contains several chapters.
+        # Split at each later timestamp; slash separators belong to the preceding title.
+        if tokens[0].start()==len(raw_line)-len(raw_line.lstrip()):
+            for index,match in enumerate(tokens):
+                end=tokens[index+1].start() if index+1<len(tokens) else len(raw_line)
+                piece=raw_line[match.start():end].strip().rstrip(' /|,;')
+                if piece:expanded.append(piece)
+        else:
+            expanded.append(raw_line)
+    text='\n'.join(expanded)
     result=[]
     for line in (text or '').splitlines():
         m=re.search(r'(?<!\d)(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?!\d)\s*[-–—:.)|]*\s*(.{2,120})',line)
